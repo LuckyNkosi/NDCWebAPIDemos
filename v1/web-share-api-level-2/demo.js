@@ -18,23 +18,29 @@ function logStatus(message, isError = false) {
 }
 
 // Create a dummy file object for sharing
-const demoFile = new File([DEMO_FILE_CONTENT], DEMO_FILENAME, { type: DEMO_FILE_TYPE });
+const content = new TextEncoder().encode(DEMO_FILE_CONTENT);
+const demoFile = new File([content], DEMO_FILENAME, { type: DEMO_FILE_TYPE });
+console.log('Demo file created, size:', demoFile.size);
 
 // Check if Web Share API is supported
-if (navigator.share && navigator.canShare) {
-    logStatus('Web Share API is supported.');
-} else {
+if (!navigator.share) {
     logStatus('Web Share API is not supported in this browser.', true);
     btnShareFile.disabled = true;
     btnSharePickedFile.disabled = true;
+} else if (!navigator.canShare) {
+    logStatus('Web Share API Level 2 (file sharing) is not supported in this browser.', true);
+    btnShareFile.disabled = true;
+    btnSharePickedFile.disabled = true;
+} else {
+    logStatus('Web Share API is supported.');
 }
 
 btnShareFile.addEventListener('click', async () => {
-    const filesArray = pickedFile ? [pickedFile] : [demoFile];
-    const filedName = pickedFile ? pickedFile.name : DEMO_FILENAME;
+    const filesArray = [demoFile];
+    const fileName = DEMO_FILENAME;
     const shareData = {
         title: 'Share Demo File',
-        text: `Check out this file: ${filedName}`,
+        text: `Check out this file: ${fileName}`,
         files: filesArray,
     };
 
@@ -42,12 +48,13 @@ btnShareFile.addEventListener('click', async () => {
         logStatus(`Attempting to share "${DEMO_FILENAME}"...`);
         try {
             await navigator.share(shareData);
-            logStatus(`"${filedName}" shared successfully or share dialog opened.`);
+            logStatus(`"${fileName}" shared successfully or share dialog opened.`);
         } catch (err) {
-            logStatus(`Error sharing file: ${err.name} - ${err.message}`, true);
-            console.error('Share error:', err);
             if (err.name === 'AbortError') {
-                logStatus('Share aborted by the user.', false);
+                logStatus('Share aborted by the user.');
+            } else {
+                logStatus(`Error sharing file: ${err.name} - ${err.message}`, true);
+                console.error('Share error:', err);
             }
         }
     } else {
@@ -73,6 +80,7 @@ filePicker.addEventListener('change', async (event) => {
     const fileToShare = files[0];
     pickedFile = fileToShare; // Store the selected file for sharing later
     logStatus(`File selected: ${fileToShare.name}`);
+    console.log('Picked file size:', fileToShare.size);
 
     // Reset file picker for next selection
     filePicker.value = '';
@@ -96,11 +104,13 @@ btnSharePickedFile.addEventListener('click', async () => {
         try {
             await navigator.share(shareData);
             logStatus(`"${pickedFile.name}" shared successfully or share dialog opened.`);
+            pickedFile = null; // Reset after successful share
         } catch (err) {
-            logStatus(`Error sharing file: ${err.name} - ${err.message}`, true);
-            console.error('Share error:', err);
             if (err.name === 'AbortError') {
-                logStatus('Share aborted by the user.', false);
+                logStatus('Share aborted by the user.');
+            } else {
+                logStatus(`Error sharing file: ${err.name} - ${err.message}`, true);
+                console.error('Share error:', err);
             }
         }
     } else {
@@ -111,8 +121,8 @@ btnSharePickedFile.addEventListener('click', async () => {
 
 // Initial check for file sharing capability
 if (navigator.canShare && !navigator.canShare({ files: [demoFile] })) {
-    logStatus('Sharing files is generally not supported or this specific dummy file cannot be shared.', true);
-    // btnShareFile.disabled = true; // Optionally disable if even the dummy file can't be shared
+    logStatus('Synthetic files cannot be shared in this browser. Use "Pick File to share" instead.', true);
+    btnShareFile.disabled = true;
 } else if (navigator.share) {
      logStatus('Ready to share files. Click a button to start.');
 }

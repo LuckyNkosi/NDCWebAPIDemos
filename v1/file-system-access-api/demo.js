@@ -72,9 +72,9 @@ btnSaveFile.addEventListener('click', async () => {
 // 3. Save As File Demo (or Save to current file if handle exists)
 btnSaveAsFile.addEventListener('click', async () => {
     if (!currentFileHandle) {
-        logStatus('No file open to "Save As". Please open or save a new file first.');
+        logStatus('No file currently open to "Save". Please open or save a new file first.');
         // Optionally, trigger btnSaveFile behavior if no handle
-        // btnSaveFile.click();
+        btnSaveFile.click();
         return;
     }
 
